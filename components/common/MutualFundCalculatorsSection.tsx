@@ -12,6 +12,16 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Card } from "@/components/common/Card";
+import {
+  calculateGoalLumpsum,
+  calculateLumpsum,
+  calculateMonthlySIP,
+  calculateSIPTopUp,
+  calculateSTP,
+  calculateSWP,
+  formatINR,
+  numberToWordsINR,
+} from "@/lib/calculators";
 
 export type CalculatorType =
   | "sip"
@@ -80,33 +90,6 @@ const CALCULATORS: CalculatorMeta[] = [
     badge: "Goal Planning",
   },
 ];
-
-// Helper formatters
-function formatINR(val: number): string {
-  if (isNaN(val) || val === null || val === undefined) return "₹0";
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(Math.round(val));
-}
-
-function numberToWordsINR(amount: number): string {
-  if (!amount || isNaN(amount)) return "";
-  if (amount >= 10000000) {
-    const cr = (amount / 10000000).toFixed(2);
-    return `(${cr} Crores)`;
-  }
-  if (amount >= 100000) {
-    const lakh = (amount / 100000).toFixed(2);
-    return `(${lakh} Lakhs)`;
-  }
-  if (amount >= 1000) {
-    const k = (amount / 1000).toFixed(1);
-    return `(${k} Thousand)`;
-  }
-  return "";
-}
 
 export function MutualFundCalculatorsSection() {
   const [activeTab, setActiveTab] = useState<CalculatorType>("sip");
@@ -182,136 +165,77 @@ export function MutualFundCalculatorsSection() {
     }, 50);
   };
 
-  // Calculation Results
+  // Calculation Results (delegates to shared @/lib/calculators engine)
   const calculateResults = () => {
     switch (activeTab) {
       case "sip": {
-        const i = sipRate / 12 / 100;
-        const n = sipYears * 12;
-        const totalInvested = sipMonthly * n;
-        const fv = sipMonthly * (((Math.pow(1 + i, n) - 1) / i) * (1 + i));
-        const totalGrowth = Math.max(0, fv - totalInvested);
+        const res = calculateMonthlySIP(sipMonthly, sipYears, sipRate);
         return {
-          totalInvested,
-          totalGrowth,
-          totalFutureValue: fv,
-          investedPct: fv > 0 ? (totalInvested / fv) * 100 : 50,
-          growthPct: fv > 0 ? (totalGrowth / fv) * 100 : 50,
+          ...res,
           investedLabel: "Total SIP Invested",
           growthLabel: "Total Expected Growth",
           futureLabel: "Total Future Value",
         };
       }
       case "lumpsum": {
-        const fv = lumpsumAmount * Math.pow(1 + lumpsumRate / 100, lumpsumYears);
-        const totalInvested = lumpsumAmount;
-        const totalGrowth = Math.max(0, fv - totalInvested);
+        const res = calculateLumpsum(lumpsumAmount, lumpsumYears, lumpsumRate);
         return {
-          totalInvested,
-          totalGrowth,
-          totalFutureValue: fv,
-          investedPct: fv > 0 ? (totalInvested / fv) * 100 : 50,
-          growthPct: fv > 0 ? (totalGrowth / fv) * 100 : 50,
+          ...res,
           investedLabel: "Total One-Time Investment",
           growthLabel: "Total Wealth Growth",
           futureLabel: "Estimated Future Corpus",
         };
       }
       case "swp": {
-        const i = swpRate / 12 / 100;
-        const n = swpYears * 12;
-        let balance = swpInvestment;
-        let totalWithdrawn = 0;
-
-        for (let month = 0; month < n; month++) {
-          balance = balance * (1 + i);
-          const withdrawal = Math.min(balance, swpWithdrawal);
-          balance -= withdrawal;
-          totalWithdrawn += withdrawal;
-        }
-
-        const finalBalance = Math.max(0, balance);
-        const totalValue = totalWithdrawn + finalBalance;
-
+        const res = calculateSWP(swpInvestment, swpWithdrawal, swpYears, swpRate);
         return {
-          totalInvested: swpInvestment,
-          totalGrowth: totalWithdrawn,
-          totalFutureValue: finalBalance,
-          investedPct: totalValue > 0 ? (swpInvestment / totalValue) * 100 : 50,
-          growthPct: totalValue > 0 ? (totalWithdrawn / totalValue) * 100 : 50,
+          totalInvested: res.initialCorpus,
+          totalGrowth: res.totalWithdrawn,
+          totalFutureValue: res.remainingBalance,
+          investedPct: res.investedPct,
+          growthPct: res.withdrawnPct,
           investedLabel: "Initial Principal Corpus",
           growthLabel: "Total SWP Amount Withdrawn",
           futureLabel: "Remaining Corpus Balance",
         };
       }
       case "stp": {
-        const n = stpYears * 12;
-        const iSource = stpSourceRate / 12 / 100;
-        const iTarget = stpTargetRate / 12 / 100;
-
-        let sourceBal = stpSourceAmount;
-        let targetBal = 0;
-
-        for (let m = 0; m < n; m++) {
-          sourceBal = sourceBal * (1 + iSource);
-          const transfer = Math.min(sourceBal, stpMonthlyTransfer);
-          sourceBal -= transfer;
-
-          targetBal = (targetBal + transfer) * (1 + iTarget);
-        }
-
-        const totalConsolidated = sourceBal + targetBal;
-        const totalGrowth = Math.max(0, totalConsolidated - stpSourceAmount);
-
+        const res = calculateSTP(
+          stpSourceAmount,
+          stpMonthlyTransfer,
+          stpYears,
+          stpSourceRate,
+          stpTargetRate,
+        );
         return {
-          totalInvested: stpSourceAmount,
-          totalGrowth: totalGrowth,
-          totalFutureValue: totalConsolidated,
-          investedPct: totalConsolidated > 0 ? (stpSourceAmount / totalConsolidated) * 100 : 50,
-          growthPct: totalConsolidated > 0 ? (totalGrowth / totalConsolidated) * 100 : 50,
+          totalInvested: res.initialSourceAmount,
+          totalGrowth: res.totalGrowth,
+          totalFutureValue: res.totalConsolidated,
+          investedPct: res.investedPct,
+          growthPct: res.growthPct,
           investedLabel: "Total Initial Transferring Fund",
           growthLabel: "Net Yield & Growth",
           futureLabel: "Total Consolidated Portfolio Value",
         };
       }
       case "sip-topup": {
-        const i = topupRate / 12 / 100;
-        let currentMonthly = topupMonthly;
-        let totalInvested = 0;
-        let fv = 0;
-
-        for (let yr = 0; yr < topupYears; yr++) {
-          for (let m = 0; m < 12; m++) {
-            totalInvested += currentMonthly;
-            fv = (fv + currentMonthly) * (1 + i);
-          }
-          currentMonthly = currentMonthly * (1 + topupPercentage / 100);
-        }
-
-        const totalGrowth = Math.max(0, fv - totalInvested);
-
+        const res = calculateSIPTopUp(
+          topupMonthly,
+          topupPercentage,
+          topupYears,
+          topupRate,
+        );
         return {
-          totalInvested,
-          totalGrowth,
-          totalFutureValue: fv,
-          investedPct: fv > 0 ? (totalInvested / fv) * 100 : 50,
-          growthPct: fv > 0 ? (totalGrowth / fv) * 100 : 50,
+          ...res,
           investedLabel: "Total Step-Up Amount Invested",
           growthLabel: "Total Accelerated Growth",
           futureLabel: "Total Accumulated Corpus",
         };
       }
       case "goal-lumpsum": {
-        const requiredLumpsum =
-          targetGoal / Math.pow(1 + goalRate / 100, goalYears);
-        const estimatedGrowth = Math.max(0, targetGoal - requiredLumpsum);
-
+        const res = calculateGoalLumpsum(targetGoal, goalYears, goalRate);
         return {
-          totalInvested: requiredLumpsum,
-          totalGrowth: estimatedGrowth,
-          totalFutureValue: targetGoal,
-          investedPct: targetGoal > 0 ? (requiredLumpsum / targetGoal) * 100 : 50,
-          growthPct: targetGoal > 0 ? (estimatedGrowth / targetGoal) * 100 : 50,
+          ...res,
           investedLabel: "Required One-Time Investment",
           growthLabel: "Expected Returns Growth",
           futureLabel: "Target Financial Goal Amount",
