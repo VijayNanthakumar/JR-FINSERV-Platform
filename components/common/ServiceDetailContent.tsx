@@ -1,33 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { PageBanner } from "@/components/common/PageBanner";
 import { Card } from "@/components/common/Card";
 import { Button } from "@/components/common/Button";
 import { PartnerLogos, type Partner } from "@/components/common/PartnerLogos";
 import { YouTubeVideoSection } from "@/components/common/YouTubeVideoSection";
-const MutualFundCalculatorsSection = dynamic(
-	() => import("@/components/common/MutualFundCalculatorsSection").then((mod) => mod.MutualFundCalculatorsSection),
-	{
-		loading: () => (
-			<div className="py-20 md:py-28 bg-neutral-50/60 border-b border-neutral-200/80">
-				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center gap-6">
-					<div className="h-6 w-64 bg-neutral-200 rounded animate-pulse" />
-					<div className="h-4 w-96 bg-neutral-100 rounded animate-pulse" />
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full mt-6">
-						{Array.from({ length: 6 }).map((_, i) => (
-							<div key={i} className="h-48 bg-neutral-100 rounded-2xl animate-pulse" />
-						))}
-					</div>
-				</div>
-			</div>
-		),
-	},
-);
 import { ContactConsultationSection } from "@/components/common/ContactConsultationSection";
 import { NoticeSection } from "@/components/common/NoticeSection";
-import { TrendingUp, ShieldCheck, HeartPulse, Home, CheckCircle2, ArrowRight } from "lucide-react";
+import { TrendingUp, ShieldCheck, HeartPulse, Home, CheckCircle2, ArrowRight, Calculator, CalendarClock, Coins } from "lucide-react";
 import { motion } from "framer-motion";
 import { company } from "@/config/company";
 import type { YouTubeVideo, Partner as CMSPartner, Notice } from "@/types/cms";
@@ -205,6 +186,72 @@ export function ServiceDetailContent({
 		<div className="flex flex-col w-full">
 			<PageBanner title={service.headline} description={service.description} breadcrumbItems={breadcrumbItems} />
 
+			{/* Plan Your Investments — Compact Mutual Funds Calculator Section */}
+			{slug === "mutual-funds" && (
+				<section className="py-10 sm:py-12 bg-neutral-50/80 border-b border-neutral-200/80">
+					<div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
+						<div className="flex flex-col gap-1 text-left">
+							<span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
+								INVESTMENT CALCULATORS
+							</span>
+							<h2 className="font-display text-2xl md:text-3xl font-bold text-navy-900">
+								Plan Your Investments
+							</h2>
+						</div>
+
+						<div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+							{[
+								{
+									title: "Monthly SIP",
+									href: "/services/mutual-funds/calculators/monthly-sip",
+									Icon: Calculator,
+								},
+								{
+									title: "Daily SIP",
+									href: "/services/mutual-funds/calculators/daily-sip",
+									Icon: CalendarClock,
+								},
+								{
+									title: "Lumpsum",
+									href: "/services/mutual-funds/calculators/lumpsum",
+									Icon: Coins,
+								},
+							].map(({ title, href, Icon: CalcIcon }) => (
+								<Link
+									key={href}
+									href={href}
+									className="group flex items-center justify-between gap-4 rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-[0_2px_10px_rgba(10,27,51,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/40 hover:shadow-[0_10px_24px_rgba(10,27,51,0.07)]"
+								>
+									<div className="flex items-center gap-3.5 min-w-0">
+										<div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
+											<CalcIcon className="h-5 w-5" />
+										</div>
+										<div className="flex flex-col min-w-0">
+											<span className="font-display text-base font-bold text-navy-900 group-hover:text-emerald-700 transition-colors truncate">
+												{title}
+											</span>
+											<span className="text-xs font-semibold text-emerald-700 inline-flex items-center gap-1 mt-0.5">
+												Calculate
+												<ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+											</span>
+										</div>
+									</div>
+								</Link>
+							))}
+						</div>
+
+						<Link
+							href="/services/mutual-funds/calculators"
+							className="w-full inline-flex items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-6 py-4 text-sm sm:text-base font-bold text-white shadow-md transition-all duration-200 hover:shadow-lg active:scale-[0.99]"
+						>
+							<Calculator className="h-5 w-5" />
+							<span>Explore Calculators</span>
+							<ArrowRight className="h-5 w-5" />
+						</Link>
+					</div>
+				</section>
+			)}
+
 			{/* What We Offer Section */}
 			<section className="py-20 md:py-28 bg-white border-b border-neutral-100">
 				<div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
@@ -255,9 +302,6 @@ export function ServiceDetailContent({
 					</motion.div>
 				</div>
 			</section>
-
-			{/* Mutual Fund Calculators (Only for Mutual Funds Service Page) */}
-			{slug === "mutual-funds" && <MutualFundCalculatorsSection />}
 
 			{/* Service Category YouTube Videos */}
 			{videos && videos.length > 0 && (
